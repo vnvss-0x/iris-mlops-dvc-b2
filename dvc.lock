@@ -1,0 +1,94 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python scripts/preprocess.py
+    deps:
+    - path: data/iris.csv
+      hash: md5
+      md5: 21d441a28bce4417276097df955afc50
+      size: 2928
+    - path: scripts/preprocess.py
+      hash: md5
+      md5: 61b6d661d03a886e1b121400e12de362
+      size: 883
+    outs:
+    - path: data/iris_preprocessed.csv
+      hash: md5
+      md5: d5c8c285a6517aa04a4863fadaf11b5a
+      size: 12288
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/iris_preprocessed.csv
+      hash: md5
+      md5: d5c8c285a6517aa04a4863fadaf11b5a
+      size: 12288
+    - path: params.yaml
+      hash: md5
+      md5: 06da1dcca63b3b0d6c117e15b22206ea
+      size: 272
+    - path: src/train.py
+      hash: md5
+      md5: 98bcd3d309072a0d3d6f293d4ac74c2d
+      size: 2698
+    outs:
+    - path: metrics/feature_importances.json
+      hash: md5
+      md5: 75418b77b21ef860577907d4d349ecca
+      size: 397
+    - path: metrics/train_metrics.json
+      hash: md5
+      md5: c0fb797253587e7b3cedd350c2761201
+      size: 140
+    - path: models/random_forest.pkl
+      hash: md5
+      md5: 8d29d5534e63969050c1757a123f5f8f
+      size: 217313
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+    - path: data/iris_preprocessed.csv
+      hash: md5
+      md5: d5c8c285a6517aa04a4863fadaf11b5a
+      size: 12288
+    - path: models/random_forest.pkl
+      hash: md5
+      md5: 8d29d5534e63969050c1757a123f5f8f
+      size: 217313
+    - path: src/evaluate.py
+      hash: md5
+      md5: e11884d89da6c60134cbf893ef3f979a
+      size: 2361
+    outs:
+    - path: metrics/class_metrics.json
+      hash: md5
+      md5: fd570daa9f97f0d4e056173c135a5e56
+      size: 405
+    - path: metrics/eval_metrics.json
+      hash: md5
+      md5: ff2c18b881d958cbfb16f7d84105ea79
+      size: 71
+  deploy:
+    cmd: python scripts/deploy.py
+    deps:
+    - path: metrics/eval_metrics.json
+      hash: md5
+      md5: ff2c18b881d958cbfb16f7d84105ea79
+      size: 71
+    - path: models/random_forest.pkl
+      hash: md5
+      md5: 8d29d5534e63969050c1757a123f5f8f
+      size: 217313
+    - path: scripts/deploy.py
+      hash: md5
+      md5: b0a9f040e3f1413f473c179740fa140b
+      size: 1807
+    outs:
+    - path: metrics/best_metrics.json
+      hash: md5
+      md5: 186d7b03fdc6da8681d45cfcc104f30f
+      size: 161
+    - path: models/production_model.pkl
+      hash: md5
+      md5: 8d29d5534e63969050c1757a123f5f8f
+      size: 217313

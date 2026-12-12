@@ -1,0 +1,23 @@
+[
+    {
+        "class": "0",
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 50
+    },
+    {
+        "class": "1",
+        "precision": 0.98,
+        "recall": 0.98,
+        "f1": 0.98,
+        "support": 50
+    },
+    {
+        "class": "2",
+        "precision": 0.98,
+        "recall": 0.98,
+        "f1": 0.98,
+        "support": 50
+    }
+]
