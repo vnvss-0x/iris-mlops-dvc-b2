@@ -1,0 +1,68 @@
+stages:
+  prepare:
+    cmd: python scripts/preprocess.py
+    deps:
+      - scripts/preprocess.py
+      - data/iris.csv
+    outs:
+      - data/iris_preprocessed.csv
+
+  train:
+    cmd: python src/train.py
+    deps:
+      - src/train.py
+      - data/iris_preprocessed.csv
+      - params.yaml
+    outs:
+      - models/random_forest.pkl
+    metrics:
+      - metrics/train_metrics.json:
+          cache: false
+      - metrics/feature_importances.json:
+          cache: false
+
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - models/random_forest.pkl
+      - data/iris_preprocessed.csv
+    metrics:
+      - metrics/eval_metrics.json:
+          cache: false
+      - metrics/class_metrics.json:
+          cache: false
+
+  deploy:
+    cmd: python scripts/deploy.py
+    deps:
+      - scripts/deploy.py
+      - models/random_forest.pkl
+      - metrics/eval_metrics.json
+    outs:
+      # persist: true -> DVC ne supprime pas ces sorties avant d'exécuter le
+      # stage : deploy.py peut lire le meilleur modèle précédent.
+      - models/production_model.pkl:
+          persist: true
+      - metrics/best_metrics.json:
+          cache: false
+          persist: true
+
+metrics:
+  - metrics/train_metrics.json
+  - metrics/eval_metrics.json
+
+plots:
+  - feature_importance:
+      template: simple
+      title: "Importance des variables (RandomForest)"
+      x: feature
+      y:
+        metrics/feature_importances.json: importance
+
+  - f1_by_class:
+      template: simple
+      title: "F1-score par classe"
+      x: class
+      y:
+        metrics/class_metrics.json: f1

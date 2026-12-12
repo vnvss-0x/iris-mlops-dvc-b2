@@ -1,0 +1,112 @@
+name: MLOps Pipeline (DVC + CML + B2)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+permissions:
+  contents: write         # le bot commite dvc.lock et metrics/ sur main
+  pull-requests: write    # CML commente la Pull Request
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    env:
+      REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_REQUEST_CHECKSUM_CALCULATION: "when_required"
+      AWS_RESPONSE_CHECKSUM_VALIDATION: "when_required"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Set up CML
+        uses: iterative/setup-cml@v2
+
+      - name: Install dependencies (ML + DVC)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: DVC pull (données et modèles depuis B2)
+        run: dvc pull -v
+
+      - name: Reproduce DVC pipeline
+        run: dvc repro
+
+      - name: Generate CML report
+        run: |
+          python scripts/generate_cml_report.py
+          cat reports/cml_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post CML report as PR comment
+        if: github.event_name == 'pull_request'
+        run: cml comment create --target=pr reports/cml_report.md
+
+      - name: Commit dvc.lock et metrics (bot)
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add dvc.lock metrics/
+          git commit -m "Update DVC pipeline outputs [skip ci]" || echo "No change"
+
+      - name: DVC push (nouveaux artefacts vers B2)
+        if: github.event_name == 'push'
+        run: dvc push -v
+
+      - name: Git push (publier dvc.lock après dvc push)
+        if: github.event_name == 'push'
+        run: git push origin HEAD:${{ github.ref_name }}
+
+  build-and-push-image:
+    needs: run-pipeline
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write       # publier sur ghcr.io avec le GITHUB_TOKEN
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION }}
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_REQUEST_CHECKSUM_CALCULATION: "when_required"
+      AWS_RESPONSE_CHECKSUM_VALIDATION: "when_required"
+
+    steps:
+      - name: Checkout main (avec le dvc.lock du bot)
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Récupérer le modèle de production depuis B2
+        run: |
+          pip install "dvc[s3]==3.63.0" "pathspec<1"
+          dvc pull models/production_model.pkl
+
+      - name: Login ghcr.io (GITHUB_TOKEN)
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | \
+            docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build et push de l'image de production
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/iris-production:latest"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
