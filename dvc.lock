@@ -34,16 +34,16 @@ stages:
     outs:
     - path: metrics/feature_importances.json
       hash: md5
-      md5: 75418b77b21ef860577907d4d349ecca
-      size: 397
+      md5: 41080c2a5b018f5cc715586010e44dbe
+      size: 380
     - path: metrics/train_metrics.json
       hash: md5
-      md5: c0fb797253587e7b3cedd350c2761201
-      size: 140
+      md5: 5935c2f6eb7dd42df307a7fe4ce9d61f
+      size: 134
     - path: models/random_forest.pkl
       hash: md5
-      md5: 8d29d5534e63969050c1757a123f5f8f
-      size: 217313
+      md5: 4a31111931b085f0723924e7b24dd796
+      size: 163505
   evaluate:
     cmd: python src/evaluate.py
     deps:
@@ -53,8 +53,8 @@ stages:
       size: 12288
     - path: models/random_forest.pkl
       hash: md5
-      md5: 8d29d5534e63969050c1757a123f5f8f
-      size: 217313
+      md5: 4a31111931b085f0723924e7b24dd796
+      size: 163505
     - path: src/evaluate.py
       hash: md5
       md5: e11884d89da6c60134cbf893ef3f979a
@@ -62,23 +62,23 @@ stages:
     outs:
     - path: metrics/class_metrics.json
       hash: md5
-      md5: fd570daa9f97f0d4e056173c135a5e56
-      size: 405
+      md5: 1aa386f19857eb315365f84de06014e1
+      size: 383
     - path: metrics/eval_metrics.json
       hash: md5
-      md5: ff2c18b881d958cbfb16f7d84105ea79
-      size: 71
+      md5: 8804fc78d9d757831fe24f77cb4b1188
+      size: 68
   deploy:
     cmd: python scripts/deploy.py
     deps:
     - path: metrics/eval_metrics.json
       hash: md5
-      md5: ff2c18b881d958cbfb16f7d84105ea79
-      size: 71
+      md5: 8804fc78d9d757831fe24f77cb4b1188
+      size: 68
     - path: models/random_forest.pkl
       hash: md5
-      md5: 8d29d5534e63969050c1757a123f5f8f
-      size: 217313
+      md5: 4a31111931b085f0723924e7b24dd796
+      size: 163505
     - path: scripts/deploy.py
       hash: md5
       md5: b0a9f040e3f1413f473c179740fa140b
@@ -86,8 +86,8 @@ stages:
     outs:
     - path: metrics/best_metrics.json
       hash: md5
-      md5: 186d7b03fdc6da8681d45cfcc104f30f
-      size: 161
+      md5: d198f50f5fd914a29c9c92995b8384ba
+      size: 157
     - path: models/production_model.pkl
       hash: md5
       md5: 8d29d5534e63969050c1757a123f5f8f
