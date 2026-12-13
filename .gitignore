@@ -13,3 +13,6 @@ reports/
 
 # Fichier d'identifiants pour docker run --env-file (jamais versionné)
 b2.env
+
+# Export PDF local du README
+README.pdf

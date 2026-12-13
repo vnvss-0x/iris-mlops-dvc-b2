@@ -9,6 +9,7 @@ __pycache__
 *.pyc
 reports
 b2.env
+docs/
 
 # Données et modèles : récupérés par dvc pull (on garde les .dvc)
 data/*
